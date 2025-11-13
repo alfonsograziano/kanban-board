@@ -1,0 +1,29 @@
+# kiro-demo Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2025-11-13
+
+## Active Technologies
+
+- TypeScript 5, React 19.2.0 + Next.js 16.0.1, Tailwind CSS 4 (001-stats-button)
+
+## Project Structure
+
+```text
+src/
+tests/
+```
+
+## Commands
+
+npm test && npm run lint
+
+## Code Style
+
+TypeScript 5, React 19.2.0: Follow standard conventions
+
+## Recent Changes
+
+- 001-stats-button: Added TypeScript 5, React 19.2.0 + Next.js 16.0.1, Tailwind CSS 4
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

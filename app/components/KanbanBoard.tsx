@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import Link from 'next/link';
 import { DndContext, DragEndEvent, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { Task, TaskStatus, Priority } from '@/lib/types';
 import Column from './Column';
@@ -334,12 +335,22 @@ export default function KanbanBoard() {
       >
         {/* Header */}
         <div className="mb-6 sm:mb-8 animate-slideUp">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-2">
-            Kanban Board
-          </h1>
-          <p className="text-white/60 text-sm sm:text-base">
-            Manage your tasks with drag and drop
-          </p>
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-2">
+                Kanban Board
+              </h1>
+              <p className="text-white/60 text-sm sm:text-base">
+                Manage your tasks with drag and drop
+              </p>
+            </div>
+            <Link
+              href="/stats"
+              className="glass-button px-4 py-2 rounded-lg text-white text-sm font-medium hover:scale-105 active:scale-95 transition-transform"
+            >
+              Stats
+            </Link>
+          </div>
         </div>
 
         {/* Columns Container */}
