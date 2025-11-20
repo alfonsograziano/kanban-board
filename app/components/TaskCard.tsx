@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { Task } from '@/lib/types';
+import { Task, CustomField } from '@/lib/types';
 
 interface TaskCardProps {
   task: Task;
@@ -38,6 +38,32 @@ function TaskCard({ task, onClick, onDelete }: TaskCardProps) {
         transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
       }
     : undefined;
+
+  // Format custom field value for display
+  const formatFieldValue = (field: CustomField): string => {
+    if (field.value === null || field.value === undefined) return '-';
+    
+    switch (field.type) {
+      case 'string':
+        const strValue = field.value as string;
+        return strValue.length > 30 ? strValue.substring(0, 30) + '...' : strValue;
+      case 'number':
+        return (field.value as number).toString();
+      case 'boolean':
+        return field.value ? '✓' : '✗';
+      case 'date':
+        const date = new Date(field.value as string);
+        return date.toLocaleDateString('en-US', { 
+          month: 'short', 
+          day: 'numeric', 
+          year: 'numeric' 
+        });
+      default:
+        return String(field.value);
+    }
+  };
+
+  const visibleFields = (task.customFields || []).filter(field => field.visible);
 
   return (
     <div
@@ -76,7 +102,7 @@ function TaskCard({ task, onClick, onDelete }: TaskCardProps) {
           </h3>
           
           {/* Priority Badge */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 mb-2">
             <span 
               className={`
                 text-xs px-2 py-0.5 sm:py-1 rounded-full capitalize
@@ -88,6 +114,25 @@ function TaskCard({ task, onClick, onDelete }: TaskCardProps) {
               {task.priority}
             </span>
           </div>
+
+          {/* Visible Custom Fields */}
+          {visibleFields.length > 0 && (
+            <div className="space-y-1 mt-2 pt-2 border-t border-white/10">
+              {visibleFields.map((field) => (
+                <div 
+                  key={field.id}
+                  className="flex items-start gap-2 text-xs"
+                >
+                  <span className="text-white/60 font-medium shrink-0">
+                    {field.name}:
+                  </span>
+                  <span className="text-white/90 break-words">
+                    {formatFieldValue(field)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Delete Button */}

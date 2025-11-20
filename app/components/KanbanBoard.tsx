@@ -73,6 +73,7 @@ export default function KanbanBoard() {
       position: tasks.filter(t => t.status === status).length,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      customFields: [],
     };
 
     // Optimistic update

@@ -1,6 +1,72 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDatabase } from '@/lib/database';
-import type { Task, TaskStatus, Priority } from '@/lib/types';
+import type { Task, TaskStatus, Priority, CustomField, CustomFieldType } from '@/lib/types';
+
+// Helper function to validate custom fields
+function validateCustomFields(customFields: any): { valid: boolean; error?: string } {
+  if (!Array.isArray(customFields)) {
+    return { valid: false, error: 'Custom fields must be an array' };
+  }
+
+  const fieldNames = new Set<string>();
+  
+  for (const field of customFields) {
+    // Validate field structure
+    if (!field.id || typeof field.id !== 'string') {
+      return { valid: false, error: 'Each custom field must have a valid id' };
+    }
+    
+    if (!field.name || typeof field.name !== 'string' || field.name.trim().length === 0) {
+      return { valid: false, error: 'Each custom field must have a non-empty name' };
+    }
+    
+    // Check for duplicate field names
+    const normalizedName = field.name.trim().toLowerCase();
+    if (fieldNames.has(normalizedName)) {
+      return { valid: false, error: `Duplicate field name: ${field.name}` };
+    }
+    fieldNames.add(normalizedName);
+    
+    // Validate field type
+    const validTypes: CustomFieldType[] = ['string', 'number', 'boolean', 'date'];
+    if (!validTypes.includes(field.type)) {
+      return { valid: false, error: `Invalid field type: ${field.type}` };
+    }
+    
+    // Validate value type matches declared type
+    if (field.value !== null && field.value !== undefined) {
+      switch (field.type) {
+        case 'string':
+          if (typeof field.value !== 'string') {
+            return { valid: false, error: `Field "${field.name}" must have a string value` };
+          }
+          break;
+        case 'number':
+          if (typeof field.value !== 'number') {
+            return { valid: false, error: `Field "${field.name}" must have a number value` };
+          }
+          break;
+        case 'boolean':
+          if (typeof field.value !== 'boolean') {
+            return { valid: false, error: `Field "${field.name}" must have a boolean value` };
+          }
+          break;
+        case 'date':
+          if (typeof field.value !== 'string' || isNaN(Date.parse(field.value))) {
+            return { valid: false, error: `Field "${field.name}" must have a valid ISO date string` };
+          }
+          break;
+      }
+    }
+    
+    // Validate visible flag
+    if (typeof field.visible !== 'boolean') {
+      return { valid: false, error: 'Each custom field must have a boolean visible property' };
+    }
+  }
+  
+  return { valid: true };
+}
 
 // PUT /api/tasks/[id] - Update task properties
 export async function PUT(
@@ -42,6 +108,17 @@ export async function PUT(
         { error: 'Bad Request', message: 'Invalid priority value', statusCode: 400 },
         { status: 400 }
       );
+    }
+
+    // Validate custom fields if provided
+    if (body.customFields !== undefined) {
+      const validation = validateCustomFields(body.customFields);
+      if (!validation.valid) {
+        return NextResponse.json(
+          { error: 'Bad Request', message: validation.error, statusCode: 400 },
+          { status: 400 }
+        );
+      }
     }
 
     const db = getDatabase();
