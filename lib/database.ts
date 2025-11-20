@@ -30,6 +30,7 @@ class TaskDatabase implements DatabaseService {
         position INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
+        custom_fields TEXT DEFAULT '[]',
         CHECK (status IN ('todo', 'in-progress', 'done')),
         CHECK (priority IN ('low', 'medium', 'high', 'critical'))
       );
@@ -37,29 +38,48 @@ class TaskDatabase implements DatabaseService {
       CREATE INDEX IF NOT EXISTS idx_tasks_status_position 
         ON tasks(status, position);
     `);
+    
+    // Add custom_fields column to existing tables (migration)
+    const columns = this.db.pragma('table_info(tasks)') as Array<{ name: string }>;
+    const hasCustomFields = columns.some((col) => col.name === 'custom_fields');
+    
+    if (!hasCustomFields) {
+      this.db.exec(`
+        ALTER TABLE tasks ADD COLUMN custom_fields TEXT DEFAULT '[]';
+      `);
+    }
   }
 
   getAllTasks(): Task[] {
     const stmt = this.db.prepare(`
       SELECT id, title, description, status, priority, position, 
-             created_at as createdAt, updated_at as updatedAt
+             created_at as createdAt, updated_at as updatedAt, custom_fields as customFields
       FROM tasks
       ORDER BY status, position
     `);
     
-    return stmt.all() as Task[];
+    const rows = stmt.all() as any[];
+    return rows.map(row => ({
+      ...row,
+      customFields: row.customFields ? JSON.parse(row.customFields) : []
+    }));
   }
 
   getTaskById(id: string): Task | null {
     const stmt = this.db.prepare(`
       SELECT id, title, description, status, priority, position,
-             created_at as createdAt, updated_at as updatedAt
+             created_at as createdAt, updated_at as updatedAt, custom_fields as customFields
       FROM tasks
       WHERE id = ?
     `);
     
-    const result = stmt.get(id) as Task | undefined;
-    return result || null;
+    const result = stmt.get(id) as any;
+    if (!result) return null;
+    
+    return {
+      ...result,
+      customFields: result.customFields ? JSON.parse(result.customFields) : []
+    };
   }
 
   createTask(data: CreateTaskInput): Task {
@@ -74,11 +94,12 @@ class TaskDatabase implements DatabaseService {
       position: this.getNextPosition('todo'),
       createdAt: now,
       updatedAt: now,
+      customFields: [],
     };
 
     const stmt = this.db.prepare(`
-      INSERT INTO tasks (id, title, description, status, priority, position, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO tasks (id, title, description, status, priority, position, created_at, updated_at, custom_fields)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -89,7 +110,8 @@ class TaskDatabase implements DatabaseService {
       task.priority,
       task.position,
       task.createdAt,
-      task.updatedAt
+      task.updatedAt,
+      JSON.stringify(task.customFields)
     );
 
     return task;
@@ -112,7 +134,7 @@ class TaskDatabase implements DatabaseService {
     const stmt = this.db.prepare(`
       UPDATE tasks
       SET title = ?, description = ?, status = ?, priority = ?, 
-          position = ?, updated_at = ?
+          position = ?, updated_at = ?, custom_fields = ?
       WHERE id = ?
     `);
 
@@ -123,6 +145,7 @@ class TaskDatabase implements DatabaseService {
       updated.priority,
       updated.position,
       updated.updatedAt,
+      JSON.stringify(updated.customFields || []),
       updated.id
     );
 
