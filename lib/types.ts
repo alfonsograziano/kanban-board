@@ -1,5 +1,14 @@
 export type TaskStatus = 'todo' | 'in-progress' | 'done';
 export type Priority = 'low' | 'medium' | 'high' | 'critical';
+export type CustomFieldType = 'string' | 'number' | 'boolean' | 'date';
+
+export interface CustomField {
+  id: string;              // UUID for the custom field
+  name: string;            // Field name
+  value: string | number | boolean; // Field value
+  type: CustomFieldType;   // Field type
+  visibleOnCard: boolean;  // Whether to show on kanban card
+}
 
 export interface Task {
   id: string;              // UUID
@@ -10,6 +19,7 @@ export interface Task {
   position: number;        // Order within column (0-indexed)
   createdAt: string;       // ISO 8601 timestamp
   updatedAt: string;       // ISO 8601 timestamp
+  customFields?: CustomField[]; // Custom fields array
 }
 
 export interface CreateTaskInput {

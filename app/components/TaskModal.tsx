@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Task, Priority } from '@/lib/types';
+import { Task, Priority, CustomField } from '@/lib/types';
+import CustomFieldsManager from './CustomFieldsManager';
 
 interface TaskModalProps {
   task: Task | null;
@@ -22,6 +23,7 @@ export default function TaskModal({ task, isOpen, onClose, onSave }: TaskModalPr
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [titleError, setTitleError] = useState('');
 
   // Initialize form with task data when modal opens
@@ -30,6 +32,7 @@ export default function TaskModal({ task, isOpen, onClose, onSave }: TaskModalPr
       setTitle(task.title);
       setDescription(task.description);
       setPriority(task.priority);
+      setCustomFields(task.customFields || []);
       setTitleError('');
     }
   }, [task, isOpen]);
@@ -63,6 +66,7 @@ export default function TaskModal({ task, isOpen, onClose, onSave }: TaskModalPr
       title: title.trim(),
       description: description.trim(),
       priority,
+      customFields,
       updatedAt: new Date().toISOString(),
     };
 
@@ -198,6 +202,12 @@ export default function TaskModal({ task, isOpen, onClose, onSave }: TaskModalPr
               ))}
             </div>
           </div>
+
+          {/* Custom Fields */}
+          <CustomFieldsManager
+            fields={customFields}
+            onChange={setCustomFields}
+          />
 
           {/* Timestamps */}
           <div className="pt-4 border-t border-white/10">

@@ -25,6 +25,25 @@ const priorityBgColors = {
   critical: 'bg-red-500/20',
 };
 
+// Format custom field value for display
+const formatFieldValue = (field: { type: string; value: string | number | boolean }): string => {
+  switch (field.type) {
+    case 'boolean':
+      return field.value ? '✓' : '✗';
+    case 'date':
+      return new Date(field.value as string).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    case 'number':
+      return (field.value as number).toLocaleString();
+    default:
+      const strValue = String(field.value);
+      return strValue.length > 30 ? strValue.substring(0, 30) + '...' : strValue;
+  }
+};
+
 function TaskCard({ task, onClick, onDelete }: TaskCardProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
@@ -76,7 +95,7 @@ function TaskCard({ task, onClick, onDelete }: TaskCardProps) {
           </h3>
           
           {/* Priority Badge */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 mb-2">
             <span 
               className={`
                 text-xs px-2 py-0.5 sm:py-1 rounded-full capitalize
@@ -88,6 +107,23 @@ function TaskCard({ task, onClick, onDelete }: TaskCardProps) {
               {task.priority}
             </span>
           </div>
+
+          {/* Custom Fields (visible only) */}
+          {task.customFields && task.customFields.filter(f => f.visibleOnCard).length > 0 && (
+            <div className="space-y-1 mt-2 pt-2 border-t border-white/10">
+              {task.customFields
+                .filter(f => f.visibleOnCard)
+                .map(field => (
+                  <div key={field.id} className="flex items-center gap-1.5 text-xs">
+                    <span className="text-white/60 font-medium">{field.name}:</span>
+                    <span className={`text-white ${field.type === 'boolean' ? 'text-sm' : ''}`}>
+                      {formatFieldValue(field)}
+                    </span>
+                  </div>
+                ))
+              }
+            </div>
+          )}
         </div>
 
         {/* Delete Button */}

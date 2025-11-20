@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDatabase } from '@/lib/database';
-import type { Task, TaskStatus, Priority } from '@/lib/types';
+import type { Task, TaskStatus, Priority, CustomField, CustomFieldType } from '@/lib/types';
 
 // PUT /api/tasks/[id] - Update task properties
 export async function PUT(
@@ -42,6 +42,69 @@ export async function PUT(
         { error: 'Bad Request', message: 'Invalid priority value', statusCode: 400 },
         { status: 400 }
       );
+    }
+
+    // Validate custom fields if provided
+    if (body.customFields !== undefined) {
+      if (!Array.isArray(body.customFields)) {
+        return NextResponse.json(
+          { error: 'Bad Request', message: 'customFields must be an array', statusCode: 400 },
+          { status: 400 }
+        );
+      }
+
+      const validTypes: CustomFieldType[] = ['string', 'number', 'boolean', 'date'];
+      for (const field of body.customFields) {
+        if (!field.id || typeof field.id !== 'string') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'Each custom field must have a valid id', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        if (!field.name || typeof field.name !== 'string') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'Each custom field must have a valid name', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        if (!validTypes.includes(field.type)) {
+          return NextResponse.json(
+            { error: 'Bad Request', message: `Invalid custom field type: ${field.type}`, statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        if (typeof field.visibleOnCard !== 'boolean') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'visibleOnCard must be a boolean', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        // Validate value types
+        if (field.type === 'string' && typeof field.value !== 'string') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'String field value must be a string', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        if (field.type === 'number' && typeof field.value !== 'number') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'Number field value must be a number', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        if (field.type === 'boolean' && typeof field.value !== 'boolean') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'Boolean field value must be a boolean', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+        if (field.type === 'date' && typeof field.value !== 'string') {
+          return NextResponse.json(
+            { error: 'Bad Request', message: 'Date field value must be an ISO string', statusCode: 400 },
+            { status: 400 }
+          );
+        }
+      }
     }
 
     const db = getDatabase();
